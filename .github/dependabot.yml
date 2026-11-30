@@ -23,3 +23,11 @@ updates:
           - "eslint"
           - "neostandard"
           - "@stylistic/*"
+      # Everything else that has a minor or patch update goes into one PR.
+      # Major updates are not grouped, so one breaking change does not hold up the rest.
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
