@@ -23,6 +23,12 @@ updates:
           - "eslint"
           - "neostandard"
           - "@stylistic/*"
+      # stylelint-config-gds has a peer dependency on one stylelint major version,
+      # so update them together
+      stylelint:
+        patterns:
+          - "stylelint"
+          - "stylelint-config-gds"
       # Everything else that has a minor or patch update goes into one PR.
       # Major updates are not grouped, so one breaking change does not hold up the rest.
       minor-and-patch:
@@ -31,3 +37,8 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # stylelint-config-gds 3.0.0 only supports stylelint 17. Remove this once it
+      # supports stylelint 18: https://github.com/alphagov/stylelint-config-gds/issues/175
+      - dependency-name: "stylelint"
+        update-types: ["version-update:semver-major"]
