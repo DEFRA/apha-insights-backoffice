@@ -29,8 +29,9 @@ function refExists(ref) {
 
 // Prefers the remote branch for the trunk, which a local branch may lag behind
 function resolveRef(branch, trunk) {
-  if (branch === trunk && refExists(`origin/${branch}`))
+  if (branch === trunk && refExists(`origin/${branch}`)) {
     return `origin/${branch}`
+  }
   if (refExists(branch)) return branch
   return `origin/${branch}`
 }
