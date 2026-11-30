@@ -19,8 +19,7 @@ Coding conventions that apply across the repo. Rules marked _(enforced)_ are che
 - Import with the `#/` and `#test/` aliases, never `../`
 - Kebab-case file names
 - Named exports only _(enforced)_
-- In `src/`, files up to 200 lines and functions up to 40, with at most 4 parameters and 3 levels of nesting. Test files up to 400 lines. Blank lines and comments do not count _(enforced)_
-- Split a function that goes over a limit. Code that was already over when the limits were added has an exception in `eslint.config.js` at its size then. Lower or remove it when you split that code
+- In `src/`: files up to 200 lines, functions up to 40, at most 4 parameters and 3 levels of nesting. Test files up to 400 lines. Code already over a limit has an exception in `eslint.config.js`. Lower it when you split that code _(enforced)_
 
 ## Configuration
 
