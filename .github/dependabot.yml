@@ -10,7 +10,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "friday"
-      time: "12:00"
+      time: "08:00" # UTC
     # Packages with exact peer dependencies on each other must be updated together,
     # otherwise npm ci fails with ERESOLVE
     groups:
