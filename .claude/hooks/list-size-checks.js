@@ -1,6 +1,7 @@
 // Reads a Claude Code hook payload from stdin and prints the branches whose size to check,
 // one `<base> <head>` pair per line, or nothing if the command does not open pull requests.
-// - `gh pr create`: the current branch against --base, or against the branch below it in its stack
+// - `gh pr create`: the --head branch (or the current branch) against the base gh will use:
+//   --base, then the branch's gh-merge-base config, then the default branch
 // - `gh stack submit`: every unmerged branch in the stack against the branch below it
 // - with --on-commit, `git commit` and `gh stack add`: the current branch against the branch below it
 // A branch outside a stack is checked against the default branch.
@@ -10,7 +11,6 @@ import { execFileSync } from 'node:child_process'
 const GH_PR_CREATE = /\bgh\s+pr\s+create\b/
 const GH_STACK_SUBMIT = /\bgh\s+stack\s+submit\b/
 const COMMIT = /\bgit\s+commit\b|\bgh\s+stack\s+add\b/
-const BASE_FLAG = /(?:^|\s)(?:--base|-B)(?:=|\s+)(?:"([^"]*)"|'([^']*)'|(\S+))/
 
 function run(command, args) {
   try {
@@ -23,6 +23,15 @@ function run(command, args) {
   }
 }
 
+// Reads the value of `--long`/`-s` in either `--flag value` or `--flag=value` form
+function flagValue(command, long, short) {
+  const pattern = new RegExp(
+    String.raw`(?:^|\s)(?:--${long}|-${short})(?:=|\s+)(?:"([^"]*)"|'([^']*)'|(\S+))`
+  )
+  const [, doubleQuoted, singleQuoted, bare] = command.match(pattern) ?? []
+  return doubleQuoted ?? singleQuoted ?? bare
+}
+
 function refExists(ref) {
   return run('git', ['rev-parse', '--verify', '--quiet', ref]) !== ''
 }
@@ -32,7 +41,9 @@ function resolveRef(branch, trunk) {
   if (branch === trunk && refExists(`origin/${branch}`)) {
     return `origin/${branch}`
   }
-  if (refExists(branch)) return branch
+  if (refExists(branch)) {
+    return branch
+  }
   return `origin/${branch}`
 }
 
@@ -47,7 +58,9 @@ function defaultTrunk() {
 
 function readStack() {
   const output = run('gh', ['stack', 'view', '--json'])
-  if (!output) return undefined
+  if (!output) {
+    return undefined
+  }
   try {
     return JSON.parse(output)
   } catch {
@@ -55,13 +68,18 @@ function readStack() {
   }
 }
 
-// Pairs each unmerged branch with the branch below it. Merged branches drop out of the chain
+// Pairs each unmerged branch with the branch below it. Merged branches drop out of the chain.
+// A queued branch is not checked again, but stays in the chain as the base of the next one
 function stackLayers(stack) {
   const layers = []
   let parent = stack.trunk
   for (const branch of stack.branches ?? []) {
-    if (branch.isMerged || branch.isQueued) continue
-    layers.push({ base: parent, head: branch.name })
+    if (branch.isMerged) {
+      continue
+    }
+    if (!branch.isQueued) {
+      layers.push({ base: parent, head: branch.name })
+    }
     parent = branch.name
   }
   return layers
@@ -75,18 +93,32 @@ function currentLayer(stack) {
   )
 }
 
+// Resolves the same head and base as `gh pr create`, which ignores the stack
+function prCreateLayer(command) {
+  // --head can be `owner:branch` for a fork
+  const head =
+    flagValue(command, 'head', 'H')?.replace(/^[^:]*:/, '') ||
+    run('git', ['branch', '--show-current']) ||
+    'HEAD'
+  const base =
+    flagValue(command, 'base', 'B') ||
+    run('git', ['config', '--get', `branch.${head}.gh-merge-base`]) ||
+    defaultTrunk()
+  return { base, head }
+}
+
 function layersFor(command, onCommit) {
-  if (onCommit) return COMMIT.test(command) ? [currentLayer(readStack())] : []
+  if (onCommit) {
+    return COMMIT.test(command) ? [currentLayer(readStack())] : []
+  }
   if (GH_STACK_SUBMIT.test(command)) {
     const stack = readStack()
     return stack ? stackLayers(stack) : [currentLayer(undefined)]
   }
-  if (!GH_PR_CREATE.test(command)) return []
-
-  const layer = currentLayer(readStack())
-  const [, doubleQuoted, singleQuoted, bare] = command.match(BASE_FLAG) ?? []
-  const base = doubleQuoted ?? singleQuoted ?? bare
-  return [base ? { ...layer, base } : layer]
+  if (!GH_PR_CREATE.test(command)) {
+    return []
+  }
+  return [prCreateLayer(command)]
 }
 
 let input = ''
