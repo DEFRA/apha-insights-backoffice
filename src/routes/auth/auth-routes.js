@@ -19,6 +19,7 @@ const handleCallback = async (request, h) => {
   const { claims } = await request.callback(h)
 
   if (!claims.roles?.includes(requiredRole)) {
+    request.yar.clear(USER_SESSION_KEY)
     request.logger.warn({ event: { action: 'sign-in', outcome: 'denied' } })
 
     return h
