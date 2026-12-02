@@ -10,6 +10,8 @@ const fourHoursMs = 14400000
 const oneWeekMs = 604800000
 const fiveSecondsMs = 5000
 
+const SERVICE_NAME = 'apha-insights-backoffice'
+
 const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
 const isDevelopment = process.env.NODE_ENV === 'development'
@@ -46,7 +48,7 @@ export const config = convict({
   serviceName: {
     doc: 'Applications Service Name',
     format: String,
-    default: 'apha-insights-backoffice'
+    default: SERVICE_NAME
   },
   serviceDisplayName: {
     doc: 'Service name shown to users in the header, page titles and home page. Placeholder until the name is final',
@@ -205,7 +207,7 @@ export const config = convict({
     keyPrefix: {
       doc: 'Redis cache key prefix name used to isolate the cached results across multiple clients',
       format: String,
-      default: 'apha-insights-backoffice:',
+      default: `${SERVICE_NAME}:`,
       env: 'REDIS_KEY_PREFIX'
     },
     useSingleInstanceCache: {
@@ -245,7 +247,7 @@ export const config = convict({
     name: {
       doc: 'Name of cookie that stores the user consent preference',
       format: String,
-      default: `${encodeURIComponent('apha-insights-backoffice')}_policy`
+      default: `${encodeURIComponent(SERVICE_NAME)}_policy`
     },
     policy: {
       clearInvalid: {
@@ -323,14 +325,13 @@ export const config = convict({
       clientId: {
         doc: 'Client ID of the Entra app registration. Defaults to the local mock OIDC server',
         format: String,
-        default: 'apha-insights-backoffice',
+        default: SERVICE_NAME,
         env: 'AZURE_CLIENT_ID'
       },
       discoveryUri: {
         doc: 'OIDC well-known configuration URL. Defaults to the local mock OIDC server',
         format: 'url',
-        default:
-          'http://localhost:8080/apha-insights-backoffice/.well-known/openid-configuration',
+        default: `http://localhost:8080/${SERVICE_NAME}/.well-known/openid-configuration`,
         env: 'OIDC_WELL_KNOWN_CONFIGURATION_URL'
       },
       externalBaseUrl: {

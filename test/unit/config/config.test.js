@@ -6,18 +6,61 @@ import { config } from '#/config/config.js'
 const settingSchema = (group, name) =>
   config.getSchema()._cvtProperties[group]._cvtProperties[name]
 
-describe('#config', () => {
-  describe('backendApi.url', () => {
-    const loadConfig = async (env) => {
-      vi.resetModules()
-      Object.entries(env).forEach(([name, value]) => vi.stubEnv(name, value))
-      return import('#/config/config.js')
-    }
+const loadConfig = async (env) => {
+  vi.resetModules()
+  Object.entries(env).forEach(([name, value]) => vi.stubEnv(name, value))
+  return import('#/config/config.js')
+}
 
-    afterEach(() => {
-      vi.unstubAllEnvs()
+describe('#config', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  describe('Environment-dependent defaults', () => {
+    test('Should use production settings when NODE_ENV is production', async () => {
+      const { config: loaded } = await loadConfig({ NODE_ENV: 'production' })
+
+      expect(loaded.get('isProduction')).toBe(true)
+      expect(loaded.get('log.format')).toBe('ecs')
+      expect(loaded.get('log.redact')).toEqual([
+        'req.headers.authorization',
+        'req.headers.cookie',
+        'res.headers'
+      ])
+      expect(loaded.get('session.cache.engine')).toBe('redis')
+      expect(loaded.get('isSecureContextEnabled')).toBe(true)
+      expect(loaded.get('redis.useSingleInstanceCache')).toBe(false)
     })
 
+    test('Should use local settings when NODE_ENV is development', async () => {
+      const { config: loaded } = await loadConfig({ NODE_ENV: 'development' })
+
+      expect(loaded.get('isDevelopment')).toBe(true)
+      expect(loaded.get('log.format')).toBe('pino-pretty')
+      expect(loaded.get('log.redact')).toEqual([])
+      expect(loaded.get('session.cache.engine')).toBe('memory')
+      expect(loaded.get('nunjucks.watch')).toBe(true)
+    })
+
+    test('Should default to the query response mode when auth is mocked', async () => {
+      const { config: loaded } = await loadConfig({
+        AZURE_CREDENTIALS_ENABLE_MOCKING: 'true'
+      })
+
+      expect(loaded.get('auth.oidc.responseMode')).toBe('query')
+    })
+
+    test('Should default to the form_post response mode when auth is not mocked', async () => {
+      const { config: loaded } = await loadConfig({
+        AZURE_CREDENTIALS_ENABLE_MOCKING: 'false'
+      })
+
+      expect(loaded.get('auth.oidc.responseMode')).toBe('form_post')
+    })
+  })
+
+  describe('backendApi.url', () => {
     test('Should have no default, so every environment sets it', () => {
       expect(settingSchema('backendApi', 'url')).toMatchObject({
         format: 'url',
