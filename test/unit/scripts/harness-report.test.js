@@ -92,7 +92,7 @@ describe('harnessReport', () => {
     expect(output).toContain('format: fired 1 time')
     expect(output).toContain('0 Claude Code sessions, 1 person')
     expect(output).toContain(
-      'harness (4): conventional-commits, lint, protected-config, suppression-comment'
+      'harness (5): conventional-commits, lint, pr-size, protected-config, suppression-comment'
     )
   })
 
@@ -118,10 +118,10 @@ describe('harnessReport', () => {
       { cwd: repo }
     )
     expect(output).toContain('No rules fired.')
-    expect(output).toContain('Never fired: 7 of 7 ESLint and harness rules')
+    expect(output).toContain('Never fired: 8 of 8 ESLint and harness rules')
     expect(output).toContain('sonarjs (1): sonarjs/no-identical-functions')
     expect(output).toContain('eslint (1): eqeqeq')
-    expect(output).toContain('harness (5): conventional-commits, format, lint')
+    expect(output).toContain('harness (6): conventional-commits, format, lint')
     expect(output).not.toContain('For full details')
   })
 

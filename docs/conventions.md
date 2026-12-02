@@ -42,3 +42,9 @@ Coding conventions that apply across the repo. Rules marked _(enforced)_ are che
 - Branch as `<type>/<description>`, for example `feat/risk-level-history`
 - Conventional commit messages, `<type>(<optional scope>): <description>`, with type one of `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` or `test` _(enforced)_
 - Pull request titles use the same format, because pull requests are squash-merged and the title becomes the commit on `main`. Claude Code blocks `gh pr create` and `gh pr edit` with a non-conforming `--title`
+
+## Pull request size
+
+- At most 400 changed lines in 15 files per pull request, against its base branch, not counting tests, docs and `package-lock.json` _(enforced)_
+- Build related work as a stack with [gh-stack](https://github.com/github/gh-stack): `gh stack init`, `gh stack add` per slice, `gh stack submit --auto`, then set each title with `gh pr edit --title`. `gh stack sync` rebases the stack after a change or merge
+- A change that cannot be split needs a person to open it with the `large-pr` label
