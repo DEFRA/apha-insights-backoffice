@@ -32,6 +32,7 @@ The service name shown in the header and page titles is the `serviceDisplayName`
 
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
+  - [GitHub CLI and gh-stack](#github-cli-and-gh-stack)
 - [Server-side Caching](#server-side-caching)
 - [Redis](#redis)
 - [Local Development](#local-development)
@@ -65,6 +66,15 @@ To use the correct version of Node.js for this application, via nvm:
 ```bash
 cd apha-insights-backoffice
 nvm use
+```
+
+### GitHub CLI and gh-stack
+
+Related changes go in as [stacked pull requests](docs/conventions.md#pull-request-size):
+
+```bash
+brew install gh && gh auth login
+gh extension install github/gh-stack
 ```
 
 ## Server-side Caching

@@ -3,15 +3,13 @@
 # A rejection is recorded in the harness event log, see docs/harness.md
 header=$(grep -v '^#' "$1" | grep -m 1 .)
 
+# Git writes these headers itself, so only commits are exempt, not pull request titles
 case "$header" in
   Merge\ * | Revert\ \"* | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
   *) ;;
 esac
 
-if ! printf '%s\n' "$header" | grep -Eq '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9-]+\))?!?: [^ ]'; then
-  echo "Commit message must follow Conventional Commits: <type>(<optional scope>): <description>" >&2
-  echo "Types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test" >&2
-  echo "Got: $header" >&2
+if ! sh scripts/check-conventional-title.sh "$header"; then
   node scripts/log-harness-event.js --layer git-hook --check commit-msg --outcome rejected --rule conventional-commits </dev/null 2>/dev/null
   exit 1
 fi

@@ -21,6 +21,7 @@ const FILES_SHOWN = 5
 const HARNESS_RULES = new Set([
   'suppression-comment',
   'conventional-commits',
+  'pr-size',
   'protected-config',
   'format',
   'lint'
