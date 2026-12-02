@@ -30,6 +30,10 @@ services:
       BACKEND_API_URL: http://apha-risk-insights-backend:3001
       BACKEND_API_TIMEOUT: ${BACKEND_API_TIMEOUT:-5000}
       RISK_HISTORY_MONTHS: ${RISK_HISTORY_MONTHS:-6}
+      AZURE_CREDENTIALS_ENABLE_MOCKING: 'true'
+      # oidc.localhost reaches mock-oidc from this container and from the browser, so both see the same issuer
+      OIDC_WELL_KNOWN_CONFIGURATION_URL: http://oidc.localhost:8080/apha-insights-backoffice/.well-known/openid-configuration
+      APP_BASE_URL: http://localhost:3003
     volumes:
       - ./src:/home/node/src
       - ./package.json:/home/node/package.json
@@ -48,6 +52,18 @@ services:
       - ./compose/floci/start.d:/etc/floci/init/start.d:ro
     networks:
       - apha-risk
+
+  # Stands in for Microsoft Entra ID so sign-in works locally. Sign in with any username
+  # See: https://github.com/navikt/mock-oauth2-server
+  mock-oidc:
+    image: ghcr.io/navikt/mock-oauth2-server@sha256:95966a61e512c003daa3c884623665c2bbf04f46f85ce97d7ee659384d804202 #v7.0.2
+    # The issuer includes the port, so the published port must match the container port
+    ports:
+      - '8080:8080'
+    networks:
+      apha-risk:
+        aliases:
+          - oidc.localhost
 
   redis:
     image: redis:7.2.3-alpine3.18
