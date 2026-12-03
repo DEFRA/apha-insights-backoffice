@@ -16,6 +16,7 @@ Each rule runs in one or more places. In Claude Code, a failure goes back to Cla
 | Formatting              | Prettier                                                                                               | No               | pre-commit | Yes | `format`                                         |
 | No suppression comments | No `eslint-disable`, `shellcheck disable`, `stylelint-disable` or `NOSONAR`                            | Edit, command    | pre-commit | Yes | `suppression-comment`, or `lint` from pre-commit |
 | Conventional Commits    | Commit messages and pull request titles                                                                | PR title         | commit-msg | No  | `conventional-commits`                           |
+| Pull request size       | 400 lines in 15 files against the base branch, not counting tests and docs                             | Commit, PR       | No         | Yes | `pr-size`                                        |
 | Protected config        | Claude Code cannot change the lint, hook or CI setup. Changes are reverted                             | Every tool call  | No         | No  | `protected-config`                               |
 | No bypassing hooks      | Claude Code cannot run `--no-verify`, `HUSKY=0` or change `core.hooksPath`                             | Refused          | No         | No  | Not logged                                       |
 | Tests                   | `npm test` passes                                                                                      | No               | No         | Yes | Not logged                                       |
@@ -23,7 +24,7 @@ Each rule runs in one or more places. In Claude Code, a failure goes back to Cla
 | Dependency audit        | No critical npm vulnerabilities                                                                        | No               | No         | Yes | Not logged                                       |
 | Auto mode refusal       | Claude Code's auto mode refused a tool call                                                            | Refused          | No         | No  | The refusal's category, or `auto-mode-denied`    |
 
-In the Claude Code column, "Edit" is `lint-edited-file.sh` after Claude edits a file, and "command" is `lint-shell-changes.sh` on the files a shell command changed. The hooks are set up in `.claude/settings.json`. The conventions behind these rules are in [conventions.md](conventions.md).
+In the Claude Code column, "Edit" is `lint-edited-file.sh` after Claude edits a file, and "command" is `lint-shell-changes.sh` on the files a shell command changed. "PR" is `gh pr create`, and both "PR title" and "PR" also cover `gh stack submit`. "Commit" only warns. The hooks are set up in `.claude/settings.json`. The conventions behind these rules are in [conventions.md](conventions.md).
 
 ## Event log
 
@@ -62,7 +63,7 @@ There is one line per rule that fired:
 | `files`   | Files the rule fired on, where known                                                                       |
 | `detail`  | Extra context, such as the suppression comment that was found                                              |
 
-The harness rules are `suppression-comment`, `conventional-commits`, `protected-config`, and `format` and `lint` from the pre-commit hook. See [Rules](#rules) for where each one runs.
+The harness rules are `suppression-comment`, `conventional-commits`, `protected-config`, `pr-size`, and `format` and `lint` from the pre-commit hook. See [Rules](#rules) for where each one runs.
 
 `scripts/log-harness-event.js` writes the log, and every hook calls it. If writing fails, the hook carries on as normal. Nothing is logged in CI, or when `HARNESS_LOG=0` is set.
 

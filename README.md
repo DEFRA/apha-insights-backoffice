@@ -21,6 +21,9 @@ It is built on the Core Delivery Platform (CDP) Node.js frontend template and fo
 | `GET`, `POST /update-risk-level/change`        | Choose whether each selected disease's risk level goes up, down or stays, and add a comment  |
 | `GET`, `POST /update-risk-level/check-answers` | Check the answers, then submit                                                               |
 | `GET /update-risk-level/confirmation`          | Submission received                                                                          |
+| `GET /auth/sign-in`                            | Starts sign-in with Microsoft Entra ID. Not linked from the other pages yet                  |
+| `GET`, `POST /auth/callback`                   | Where Entra ID returns the user after sign-in                                                |
+| `GET /auth/signed-in`                          | Shows the signed-in user's name and email                                                    |
 | `GET /health`                                  | Health check used by the platform                                                            |
 
 The service name shown in the header and page titles is the `serviceDisplayName` default in
@@ -29,12 +32,14 @@ The service name shown in the header and page titles is the `serviceDisplayName`
 
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
+  - [GitHub CLI and gh-stack](#github-cli-and-gh-stack)
 - [Server-side Caching](#server-side-caching)
 - [Redis](#redis)
 - [Local Development](#local-development)
   - [Setup](#setup)
   - [Development](#development)
   - [Running against a local backend](#running-against-a-local-backend)
+  - [Signing in](#signing-in)
   - [Production](#production)
   - [Testing](#testing)
   - [Npm scripts](#npm-scripts)
@@ -61,6 +66,15 @@ To use the correct version of Node.js for this application, via nvm:
 ```bash
 cd apha-insights-backoffice
 nvm use
+```
+
+### GitHub CLI and gh-stack
+
+Related changes go in as [stacked pull requests](docs/conventions.md#pull-request-size):
+
+```bash
+brew install gh && gh auth login
+gh extension install github/gh-stack
 ```
 
 ## Server-side Caching
@@ -151,6 +165,40 @@ BACKEND_API_ENABLED=true npm run docker:up
 
 If the backend fails, times out, or has a disease with no assessments in the window, the homepage shows the
 "Something went wrong" page rather than partial data.
+
+### Signing in
+
+Users sign in with Microsoft Entra ID through [@defra/hapi-auth-oidc](https://github.com/DEFRA/cdp-libraries), using
+federated credentials rather than a client secret. Only the `/auth` routes use it so far. The rest of the service does not need a signed-in
+user yet.
+
+Locally, [mock-oauth2-server](https://github.com/navikt/mock-oauth2-server) stands in for Entra ID, and a mock token
+replaces the one from AWS STS. Start it with:
+
+```bash
+docker compose up mock-oidc
+```
+
+Running the service outside Docker also needs `AZURE_CREDENTIALS_ENABLE_MOCKING=true` in your `.env`, as set in `.env.example`.
+Then go to <http://localhost:3000/auth/sign-in> and sign in with any username. To see a name and email on the signed-in
+page, enter claims such as `{"name": "Test User", "email": "test.user@example.com", "roles": ["Backoffice.User"]}`. Users without the `Backoffice.User` role get a 403. `npm run docker:up` starts the
+mock as well. The service is then at <http://localhost:3003/auth/sign-in>.
+
+In CDP environments, set these in cdp-app-config:
+
+| Setting                               | Default                      | Purpose                                                                               |
+| ------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `AZURE_CLIENT_ID`                     | the mock's client ID         | Client ID of the Entra app registration                                               |
+| `OIDC_WELL_KNOWN_CONFIGURATION_URL`   | the mock's discovery URL     | `https://login.microsoftonline.com/<tenant-id>/v2.0/.well-known/openid-configuration` |
+| `APP_BASE_URL`                        | `http://localhost:3000`      | Public URL of the service. The app registration needs `<APP_BASE_URL>/auth/callback`  |
+| `AZURE_FEDERATED_CREDENTIAL_AUDIENCE` | `api://AzureADTokenExchange` | Must match the audience on the app registration's federated credential                |
+| `SESSION_COOKIE_PASSWORD`             | a public dev value           | Secret, at least 32 characters. Always set it in deployed environments                |
+
+Only users with the `Backoffice.User` app role (the `roles` claim in the ID token) can sign in. Change it with `AUTH_REQUIRED_ROLE`.
+Also turn on "Assignment required" on the enterprise application, so Entra refuses unassigned users before they reach the service.
+
+Unless `AZURE_CREDENTIALS_ENABLE_MOCKING=true`, the service gets its token from AWS STS and Entra ID posts the sign-in response back (`form_post`, override with `OIDC_RESPONSE_MODE`).
+This does not depend on `NODE_ENV`. Only `.env.example` and `compose.yaml` turn mocking on.
 
 ### Production
 
@@ -254,6 +302,7 @@ A local environment with:
 
 - Floci (replacing Localstack) for AWS services (S3, SQS)
 - Redis
+- A mock OIDC server standing in for Microsoft Entra ID at <http://oidc.localhost:8080>
 - This service, in `development` mode at <http://localhost:3003> (debugger on port 9231)
 
 ```bash

@@ -4,6 +4,7 @@ import { metrics } from '@defra/cdp-metrics'
 import { secureContext } from '@defra/hapi-secure-context'
 import { pulse } from '#/plugins/pulse.js'
 import { sessionCache } from '#/plugins/session-cache.js'
+import { auth } from '#/plugins/auth.js'
 import { nunjucksConfig } from '#/plugins/template-renderer/vision.js'
 import Scooter from '@hapi/scooter'
 import { contentSecurityPolicy } from '#/plugins/content-security-policy.js'
@@ -19,6 +20,7 @@ export const plugins = [
   pulse,
   contentSecurityPolicy,
   sessionCache,
+  auth,
   nunjucksConfig,
   Scooter,
   csrf,

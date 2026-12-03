@@ -8,6 +8,10 @@ Back office frontend for APHA's International Disease Monitoring team, used to r
 
 Work in a git worktree of your own, not the main checkout, when another session may be working in the repo. See [docs/conventions.md](docs/conventions.md#git).
 
+## Planning work
+
+Plan work as vertical slices, each a pull request under the [size limit](docs/conventions.md#pull-request-size) that leaves its base working. Stack related slices with `gh stack`. If a change cannot be split, ask.
+
 ## Before you finish
 
 Run these and fix any failures. CI runs lint and format checks on every pull request, and a pull request cannot merge until they pass.

@@ -10,9 +10,12 @@ const fourHoursMs = 14400000
 const oneWeekMs = 604800000
 const fiveSecondsMs = 5000
 
+const SERVICE_NAME = 'apha-insights-backoffice'
+
 const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
 const isDevelopment = process.env.NODE_ENV === 'development'
+const isAuthMocked = process.env.AZURE_CREDENTIALS_ENABLE_MOCKING === 'true'
 
 convict.addFormats(convictFormatWithValidator)
 
@@ -45,7 +48,7 @@ export const config = convict({
   serviceName: {
     doc: 'Applications Service Name',
     format: String,
-    default: 'apha-insights-backoffice'
+    default: SERVICE_NAME
   },
   serviceDisplayName: {
     doc: 'Service name shown to users in the header, page titles and home page. Placeholder until the name is final',
@@ -204,7 +207,7 @@ export const config = convict({
     keyPrefix: {
       doc: 'Redis cache key prefix name used to isolate the cached results across multiple clients',
       format: String,
-      default: 'apha-insights-backoffice:',
+      default: `${SERVICE_NAME}:`,
       env: 'REDIS_KEY_PREFIX'
     },
     useSingleInstanceCache: {
@@ -244,7 +247,7 @@ export const config = convict({
     name: {
       doc: 'Name of cookie that stores the user consent preference',
       format: String,
-      default: `${encodeURIComponent('apha-insights-backoffice')}_policy`
+      default: `${encodeURIComponent(SERVICE_NAME)}_policy`
     },
     policy: {
       clearInvalid: {
@@ -301,6 +304,59 @@ export const config = convict({
       format: 'nat',
       default: 6,
       env: 'RISK_HISTORY_MONTHS'
+    }
+  },
+  auth: {
+    federatedCredentials: {
+      enableMocking: {
+        doc: 'Use a mock federated token instead of requesting one from AWS STS. Opt-in, only for local development and tests',
+        format: Boolean,
+        default: false,
+        env: 'AZURE_CREDENTIALS_ENABLE_MOCKING'
+      },
+      audience: {
+        doc: 'Audience of the AWS STS web identity token. Must match the audience on the Entra federated credential',
+        format: String,
+        default: 'api://AzureADTokenExchange',
+        env: 'AZURE_FEDERATED_CREDENTIAL_AUDIENCE'
+      }
+    },
+    oidc: {
+      clientId: {
+        doc: 'Client ID of the Entra app registration. Defaults to the local mock OIDC server',
+        format: String,
+        default: SERVICE_NAME,
+        env: 'AZURE_CLIENT_ID'
+      },
+      discoveryUri: {
+        doc: 'OIDC well-known configuration URL. Defaults to the local mock OIDC server',
+        format: 'url',
+        default: `http://localhost:8080/${SERVICE_NAME}/.well-known/openid-configuration`,
+        env: 'OIDC_WELL_KNOWN_CONFIGURATION_URL'
+      },
+      externalBaseUrl: {
+        doc: 'Public base URL of this service, used to build the absolute sign-in callback URL',
+        format: 'url',
+        default: 'http://localhost:3000',
+        env: 'APP_BASE_URL'
+      },
+      loginCallbackUri: {
+        doc: 'Path the OIDC provider redirects to after sign-in',
+        format: String,
+        default: '/auth/callback'
+      },
+      requiredRole: {
+        doc: 'App role in the ID token roles claim that a user needs to sign in',
+        format: String,
+        default: 'Backoffice.User',
+        env: 'AUTH_REQUIRED_ROLE'
+      },
+      responseMode: {
+        doc: 'How the OIDC provider returns the sign-in response. Entra recommends form_post',
+        format: ['query', 'form_post'],
+        default: isAuthMocked ? 'query' : 'form_post',
+        env: 'OIDC_RESPONSE_MODE'
+      }
     }
   },
   googleAnalytics: {
