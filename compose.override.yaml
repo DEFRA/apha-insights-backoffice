@@ -2,7 +2,7 @@ services:
   apha-insights-backoffice:
     ports:
       - '3003:3000'
-      - '9231:9229'
+      - '127.0.0.1:9231:9229'
 
   floci:
     ports:
