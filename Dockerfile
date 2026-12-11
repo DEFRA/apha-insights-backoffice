@@ -11,6 +11,7 @@ ENV TZ="Europe/London"
 ARG PORT
 ARG PORT_DEBUG
 ENV PORT=${PORT}
+ENV INSPECT_HOST=0.0.0.0
 EXPOSE ${PORT} ${PORT_DEBUG}
 
 COPY --chown=node:node --chmod=755 package*.json ./
