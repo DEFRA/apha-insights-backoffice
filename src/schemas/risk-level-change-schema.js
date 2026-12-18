@@ -2,18 +2,15 @@ import Joi from 'joi'
 
 import {
   USER_COMMENT_MAX_LENGTH,
-  moveRiskLevel,
-  riskDirections
+  riskLevelValues
 } from '#/constants/risk-levels.js'
 
-const DIRECTION_VALUES = riskDirections.map(({ value }) => value)
-
 /**
- * The form field holding a disease's direction of change
+ * The form field holding a disease's new risk level
  * @param {string} diseaseId
  * @returns {string}
  */
-export const directionFieldName = (diseaseId) => `direction-${diseaseId}`
+export const newRiskLevelFieldName = (diseaseId) => `newRiskLevel-${diseaseId}`
 
 /**
  * The form field holding a disease's comment
@@ -22,22 +19,19 @@ export const directionFieldName = (diseaseId) => `direction-${diseaseId}`
  */
 export const userCommentFieldName = (diseaseId) => `userComment-${diseaseId}`
 
-const directionMessage = (name) =>
-  `Select whether the risk level for ${name} increases, decreases or stays the same`
+const newRiskLevelMessage = (name) => `Select the new risk level for ${name}`
 
-const cannotMoveMessage = (name, direction) =>
-  direction === 'increase'
-    ? `${name} is already at the highest risk level, so it cannot increase`
-    : `${name} is already at the lowest risk level, so it cannot decrease`
+const userCommentMessage = (name) =>
+  `Explain why the risk level for ${name} has changed`
 
-const directionSchema = (name) =>
+const newRiskLevelSchema = (name) =>
   Joi.string()
-    .valid(...DIRECTION_VALUES)
+    .valid(...riskLevelValues)
     .required()
     .messages({
-      'any.required': directionMessage(name),
-      'string.empty': directionMessage(name),
-      'any.only': directionMessage(name)
+      'any.required': newRiskLevelMessage(name),
+      'string.empty': newRiskLevelMessage(name),
+      'any.only': newRiskLevelMessage(name)
     })
 
 const userCommentSchema = (name) =>
@@ -48,16 +42,16 @@ const userCommentSchema = (name) =>
     .replace(/\r\n/g, '\n')
     .max(USER_COMMENT_MAX_LENGTH)
     .messages({
-      'any.required': `Enter a comment for ${name}`,
-      'string.empty': `Enter a comment for ${name}`,
-      'string.max': `Comment for ${name} must be ${USER_COMMENT_MAX_LENGTH} characters or less`
+      'any.required': userCommentMessage(name),
+      'string.empty': userCommentMessage(name),
+      'string.max': `Explanation for ${name} must be ${USER_COMMENT_MAX_LENGTH} characters or less`
     })
 
 const buildSchema = (diseases) =>
   Joi.object(
     Object.fromEntries(
       diseases.flatMap(({ id, name }) => [
-        [directionFieldName(id), directionSchema(name)],
+        [newRiskLevelFieldName(id), newRiskLevelSchema(name)],
         [userCommentFieldName(id), userCommentSchema(name)]
       ])
     )
@@ -66,11 +60,11 @@ const buildSchema = (diseases) =>
 /**
  * Turns a validated risk level change back into form values, so the form can be pre-filled
  * @param {{changes: object[]}} riskLevelChange
- * @returns {{directions: Record<string, string>, userComments: Record<string, string>}}
+ * @returns {{newRiskLevels: Record<string, string>, userComments: Record<string, string>}}
  */
 export const toFormValues = ({ changes }) => ({
-  directions: Object.fromEntries(
-    changes.map(({ id, direction }) => [id, direction])
+  newRiskLevels: Object.fromEntries(
+    changes.map(({ id, newRiskLevel }) => [id, newRiskLevel])
   ),
   userComments: Object.fromEntries(
     changes.map(({ id, userComment }) => [id, userComment])
@@ -78,7 +72,7 @@ export const toFormValues = ({ changes }) => ({
 })
 
 /**
- * Validates an update risk level form payload and works out each disease's new risk level
+ * Validates an update risk level form payload
  * @param {object} payload - the raw form payload
  * @param {{id: string, name: string, currentRiskLevel: string}[]} diseases - the diseases on the form
  * @returns {{ value?: object, errors?: Record<string, string>, values: object }} the risk level change,
@@ -90,46 +84,31 @@ export function validateRiskLevelChange(payload, diseases) {
     stripUnknown: true
   })
 
-  const errors = {}
-  for (const { path, message } of error?.details ?? []) {
-    errors[path[0]] ??= message
-  }
-
   const values = {
-    directions: Object.fromEntries(
-      diseases.map(({ id }) => [id, payload[directionFieldName(id)]])
+    newRiskLevels: Object.fromEntries(
+      diseases.map(({ id }) => [id, payload[newRiskLevelFieldName(id)]])
     ),
     userComments: Object.fromEntries(
       diseases.map(({ id }) => [id, payload[userCommentFieldName(id)]])
     )
   }
 
-  const changes = diseases.map(({ id, name, currentRiskLevel }) => {
-    const field = directionFieldName(id)
-    const direction = values.directions[id]
-
-    if (errors[field]) {
-      return null
+  if (error) {
+    const errors = {}
+    for (const { path, message } of error.details) {
+      errors[path[0]] ??= message
     }
 
-    const newRiskLevel = moveRiskLevel(currentRiskLevel, direction)
-    if (newRiskLevel === null) {
-      errors[field] = cannotMoveMessage(name, direction)
-    }
-
-    return {
-      id,
-      disease: name,
-      currentRiskLevel,
-      direction,
-      newRiskLevel,
-      userComment: value[userCommentFieldName(id)]
-    }
-  })
-
-  if (Object.keys(errors).length) {
     return { errors, values }
   }
+
+  const changes = diseases.map(({ id, name, currentRiskLevel }) => ({
+    id,
+    disease: name,
+    currentRiskLevel,
+    newRiskLevel: value[newRiskLevelFieldName(id)],
+    userComment: value[userCommentFieldName(id)]
+  }))
 
   return { value: { changes }, values }
 }

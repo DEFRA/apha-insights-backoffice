@@ -21,9 +21,9 @@ export const currentRiskLevels = () => [
  * A valid update risk level form payload, as the browser submits it
  */
 export const validFormPayload = () => ({
-  'direction-asf': 'increase',
-  'direction-hpai': 'same',
-  'direction-bluetongue': 'decrease',
+  'newRiskLevel-asf': 'high',
+  'newRiskLevel-hpai': 'high',
+  'newRiskLevel-bluetongue': 'very-low',
   'userComment-asf': USER_COMMENTS.asf,
   'userComment-hpai': USER_COMMENTS.hpai,
   'userComment-bluetongue': USER_COMMENTS.bluetongue
@@ -38,7 +38,6 @@ export const validRiskLevelChange = () => ({
       id: 'asf',
       disease: 'African swine fever',
       currentRiskLevel: 'medium',
-      direction: 'increase',
       newRiskLevel: 'high',
       userComment: USER_COMMENTS.asf
     },
@@ -46,7 +45,6 @@ export const validRiskLevelChange = () => ({
       id: 'hpai',
       disease: 'Highly pathogenic avian influenza',
       currentRiskLevel: 'high',
-      direction: 'same',
       newRiskLevel: 'high',
       userComment: USER_COMMENTS.hpai
     },
@@ -54,7 +52,6 @@ export const validRiskLevelChange = () => ({
       id: 'bluetongue',
       disease: 'Bluetongue',
       currentRiskLevel: 'low',
-      direction: 'decrease',
       newRiskLevel: 'very-low',
       userComment: USER_COMMENTS.bluetongue
     }

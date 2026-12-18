@@ -31,7 +31,19 @@
 
         {% for disease in diseases %}
           {{ govukRadios(disease.radios) }}
-          {{ govukCharacterCount(disease.userComment) }}
+          {% set userComment = disease.userComment %}
+          {% set userCommentLabelHtml %}
+            {{ userComment.label.text }}<span class="govuk-visually-hidden">{{ userComment.label.visuallyHiddenSuffix }}</span>
+          {% endset %}
+          {{ govukCharacterCount({
+            id: userComment.id,
+            name: userComment.name,
+            label: { html: userCommentLabelHtml, classes: userComment.label.classes },
+            hint: userComment.hint,
+            maxlength: userComment.maxlength,
+            value: userComment.value,
+            errorMessage: userComment.errorMessage
+          }) }}
         {% endfor %}
 
         {{ govukButton({
