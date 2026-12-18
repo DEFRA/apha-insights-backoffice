@@ -210,7 +210,7 @@ const postCheckAnswers = {
 
     // The comment is free text that may name people or premises, so it is never logged
     const summary = riskLevelChange.changes
-      .map(({ id, direction }) => `${id}:${direction}`)
+      .map(({ id, newRiskLevel }) => `${id}:${newRiskLevel}`)
       .join(', ')
     request.logger.info(`Risk level change submitted for ${summary}`)
     await submitRiskLevelChange(riskLevelChange)

@@ -281,7 +281,7 @@ describe('#routes', () => {
 
       expect(headers.location).toBe(CHANGE_PATH)
       expect($('.govuk-radios')).toHaveLength(1)
-      expect($('input[name="direction-hpai"]')).toHaveLength(3)
+      expect($('input[name="newRiskLevel-hpai"]')).toHaveLength(6)
     })
 
     test('keeps the answers for diseases that are still selected and drops the rest', async () => {
@@ -292,9 +292,9 @@ describe('#routes', () => {
       const { $ } = await session.get(CHANGE_PATH)
       const checkAnswers = await session.get(CHECK_ANSWERS_PATH)
 
-      expect($('input[name="direction-asf"]')).toHaveLength(0)
+      expect($('input[name="newRiskLevel-asf"]')).toHaveLength(0)
       expect(
-        $('input[name="direction-hpai"][value="same"]').attr('checked')
+        $('input[name="newRiskLevel-hpai"][value="high"]').attr('checked')
       ).toBeDefined()
       expect($('textarea#userComment-bluetongue').text()).toBe(
         'Vector season has ended.'
@@ -340,7 +340,7 @@ describe('#routes', () => {
       const { $ } = await session.get(CHANGE_PATH)
 
       expect($('.govuk-radios')).toHaveLength(1)
-      expect($('input[name="direction-bluetongue"]')).toHaveLength(3)
+      expect($('input[name="newRiskLevel-bluetongue"]')).toHaveLength(6)
     })
 
     test('shows only the selected diseases, in the order of the select page', async () => {
@@ -391,10 +391,10 @@ describe('#routes', () => {
     })
 
     test.each([
-      ['direction-asf'],
-      ['direction-hpai'],
-      ['direction-bluetongue']
-    ])('offers increase, decrease and stay the same for %s', async (name) => {
+      ['newRiskLevel-asf'],
+      ['newRiskLevel-hpai'],
+      ['newRiskLevel-bluetongue']
+    ])('offers every risk level, lowest first, for %s', async (name) => {
       const { $ } = await openForm()
       const options = $(`input[name="${name}"]`)
         .map((_, input) => ({
@@ -404,9 +404,12 @@ describe('#routes', () => {
         .get()
 
       expect(options).toEqual([
-        { value: 'increase', text: 'Increase' },
-        { value: 'decrease', text: 'Decrease' },
-        { value: 'same', text: 'Stay the same' }
+        { value: 'negligible', text: 'Negligible' },
+        { value: 'very-low', text: 'Very low' },
+        { value: 'low', text: 'Low' },
+        { value: 'medium', text: 'Medium' },
+        { value: 'high', text: 'High' },
+        { value: 'very-high', text: 'Very high' }
       ])
     })
 
@@ -421,7 +424,13 @@ describe('#routes', () => {
         const field = `userComment-${id}`
 
         expect($(`label[for="${field}"]`).text().trim()).toBe(
-          `Comment for ${name}`
+          `Explain why the risk level has changed for ${name}`
+        )
+        expect(
+          $(`label[for="${field}"] .govuk-visually-hidden`).text().trim()
+        ).toBe(`for ${name}`)
+        expect($(`#${field}-hint`).text().trim()).toBe(
+          'This short summary will be published with the risk level. It will be read by APHA directors and senior leaders.'
         )
         expect($(`textarea#${field}`).attr('name')).toBe(field)
         expect(
@@ -466,7 +475,7 @@ describe('#routes', () => {
       await selectDiseases(session, ['asf', 'bluetongue'])
       const { statusCode, headers } = await session.submitForm(CHANGE_PATH, {
         ...validFormPayload(),
-        'direction-hpai': 'sideways',
+        'newRiskLevel-hpai': 'extreme',
         'userComment-hpai': ''
       })
       await session.submitForm(CHECK_ANSWERS_PATH, {})
@@ -480,20 +489,20 @@ describe('#routes', () => {
       })
     })
 
-    test('rejects an empty submission with a direction and a comment error per selected disease', async () => {
+    test('rejects an empty submission with a risk level and a comment error per selected disease', async () => {
       const { $, statusCode } = await submitChange({}, ['asf', 'hpai'])
 
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(summaryErrors($).map(({ href }) => href)).toEqual([
-        '#direction-asf',
+        '#newRiskLevel-asf',
         '#userComment-asf',
-        '#direction-hpai',
+        '#newRiskLevel-hpai',
         '#userComment-hpai'
       ])
       expect($('.govuk-back-link').attr('href')).toBe(SELECT_PATH)
     })
 
-    test('rejects an empty submission with a direction and a comment error per disease', async () => {
+    test('rejects an empty submission with a risk level and a comment error per disease', async () => {
       const { $, statusCode } = await submitChange({})
 
       expect(statusCode).toBe(statusCodes.badRequest)
@@ -501,11 +510,11 @@ describe('#routes', () => {
         'Error: Update risk level | IDM Insights'
       )
       expect(summaryErrors($).map(({ href }) => href)).toEqual([
-        '#direction-asf',
+        '#newRiskLevel-asf',
         '#userComment-asf',
-        '#direction-hpai',
+        '#newRiskLevel-hpai',
         '#userComment-hpai',
-        '#direction-bluetongue',
+        '#newRiskLevel-bluetongue',
         '#userComment-bluetongue'
       ])
       expect($('.govuk-error-message')).toHaveLength(6)
@@ -529,28 +538,28 @@ describe('#routes', () => {
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(summaryErrors($)).toEqual([
         {
-          text: 'Enter a comment for Highly pathogenic avian influenza',
+          text: 'Explain why the risk level for Highly pathogenic avian influenza has changed',
           href: '#userComment-hpai'
         }
       ])
       expect($('#userComment-hpai-error').text().trim()).toContain(
-        'Enter a comment for Highly pathogenic avian influenza'
+        'Explain why the risk level for Highly pathogenic avian influenza has changed'
       )
       expect(submitRiskLevelChange).not.toHaveBeenCalled()
     })
 
-    test('keeps the chosen directions and comments when re-rendering with an error', async () => {
+    test('keeps the chosen risk levels and comments when re-rendering with an error', async () => {
       const { $ } = await submitChange({
         ...validFormPayload(),
-        'direction-bluetongue': undefined,
+        'newRiskLevel-bluetongue': undefined,
         'userComment-asf': 'Kept comment'
       })
 
       expect(
-        $('input[name="direction-asf"][value="increase"]').attr('checked')
+        $('input[name="newRiskLevel-asf"][value="high"]').attr('checked')
       ).toBeDefined()
       expect(
-        $('input[name="direction-hpai"][value="same"]').attr('checked')
+        $('input[name="newRiskLevel-hpai"][value="high"]').attr('checked')
       ).toBeDefined()
       expect($('textarea#userComment-asf').text()).toBe('Kept comment')
       expect($('textarea#userComment-bluetongue').text()).toBe(
@@ -558,31 +567,8 @@ describe('#routes', () => {
       )
       expect(summaryErrors($)).toEqual([
         {
-          text: 'Select whether the risk level for Bluetongue increases, decreases or stays the same',
-          href: '#direction-bluetongue'
-        }
-      ])
-    })
-
-    test('rejects increasing a disease that is already at the highest level', async () => {
-      getCurrentRiskLevels.mockResolvedValue([
-        {
-          id: 'asf',
-          name: 'African swine fever',
-          currentRiskLevel: 'very-high'
-        }
-      ])
-
-      const { $, statusCode } = await submitChange(
-        { 'direction-asf': 'increase', 'userComment-asf': 'Comment' },
-        ['asf']
-      )
-
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(summaryErrors($)).toEqual([
-        {
-          text: 'African swine fever is already at the highest risk level, so it cannot increase',
-          href: '#direction-asf'
+          text: 'Select the new risk level for Bluetongue',
+          href: '#newRiskLevel-bluetongue'
         }
       ])
     })
@@ -659,7 +645,7 @@ describe('#routes', () => {
       expect(selectionRow.find('a').attr('href')).toBe(SELECT_PATH)
     })
 
-    test('shows a card for each disease with its current level, direction, new level and comment', async () => {
+    test('shows a card for each disease with its current level, new level and comment', async () => {
       const session = createSession(server)
       await fillForm(session)
 
@@ -684,7 +670,6 @@ describe('#routes', () => {
       ])
       expect(firstCard).toEqual([
         'Medium',
-        'Increase',
         'High',
         'New outbreaks reported in domestic pigs.'
       ])
@@ -702,7 +687,7 @@ describe('#routes', () => {
         .get()
 
       expect(changeLinks).toEqual([
-        '/update-risk-level/change#direction-asf',
+        '/update-risk-level/change#newRiskLevel-asf',
         '/update-risk-level/change#userComment-asf'
       ])
       expect($('.govuk-summary-card')).toHaveLength(3)
@@ -715,10 +700,10 @@ describe('#routes', () => {
       const { $ } = await session.get(CHANGE_PATH)
 
       expect(
-        $('input[name="direction-asf"][value="increase"]').attr('checked')
+        $('input[name="newRiskLevel-asf"][value="high"]').attr('checked')
       ).toBeDefined()
       expect(
-        $('input[name="direction-bluetongue"][value="decrease"]').attr(
+        $('input[name="newRiskLevel-bluetongue"][value="very-low"]').attr(
           'checked'
         )
       ).toBeDefined()
@@ -742,7 +727,7 @@ describe('#routes', () => {
       expect(submitRiskLevelChange).toHaveBeenCalledTimes(1)
       expect(submitRiskLevelChange).toHaveBeenCalledWith(validRiskLevelChange())
       expect(logInfo).toHaveBeenCalledWith(
-        'Risk level change submitted for asf:increase, hpai:same, bluetongue:decrease'
+        'Risk level change submitted for asf:high, hpai:high, bluetongue:very-low'
       )
     })
 

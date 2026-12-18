@@ -9,34 +9,33 @@ describe('#checkAnswersPresenter', () => {
     expect(result.heading).toBe('Check your answers')
   })
 
-  test('Should provide a card for each disease with its current level, direction, new level and comment', () => {
+  test('Should provide a card for each disease with its current level, new level and comment', () => {
     const [asf] = checkAnswersPresenter(validRiskLevelChange()).diseases
 
     expect(asf.title).toBe('African swine fever')
     expect(asf.rows.map(({ key, value }) => [key.text, value.text])).toEqual([
       ['Current risk level', 'Medium'],
-      ['Direction of change', 'Increase'],
       ['New risk level', 'High'],
       ['Comment', 'New outbreaks reported in domestic pigs.']
     ])
   })
 
-  test("Should link each disease's new risk level to its direction field on the form", () => {
+  test("Should link each disease's new risk level to its new risk level field on the form", () => {
     const [asf] = checkAnswersPresenter(validRiskLevelChange()).diseases
-    const [, , newLevel] = asf.rows
+    const [, newLevel] = asf.rows
 
     expect(newLevel.actions.items).toEqual([
       {
-        href: '/update-risk-level/change#direction-asf',
+        href: '/update-risk-level/change#newRiskLevel-asf',
         text: 'Change',
-        visuallyHiddenText: 'direction of change for African swine fever'
+        visuallyHiddenText: 'new risk level for African swine fever'
       }
     ])
   })
 
   test("Should link each disease's comment to its comment field on the form", () => {
     const [, hpai] = checkAnswersPresenter(validRiskLevelChange()).diseases
-    const [, , , comment] = hpai.rows
+    const [, , comment] = hpai.rows
 
     expect(comment.actions.items).toEqual([
       {

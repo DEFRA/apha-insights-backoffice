@@ -1,18 +1,18 @@
 import {
   USER_COMMENT_MAX_LENGTH,
-  riskDirections,
-  riskLevelText
+  riskLevelText,
+  riskLevels
 } from '#/constants/risk-levels.js'
 import { SELECT_DISEASES_HREF } from '#/constants/update-risk-level-paths.js'
 import {
-  directionFieldName,
+  newRiskLevelFieldName,
   userCommentFieldName
 } from '#/schemas/risk-level-change-schema.js'
 
 const PAGE_TITLE = 'Update risk level'
 
-const directionItems = (selected) =>
-  riskDirections.map(({ value, text }) => ({
+const riskLevelItems = (selected) =>
+  riskLevels.map(({ value, text }) => ({
     value,
     text,
     checked: value === selected
@@ -22,7 +22,7 @@ const errorMessage = (errors, field) =>
   errors[field] ? { text: errors[field] } : undefined
 
 const diseaseFields = ({ id, name, currentRiskLevel }, values, errors) => {
-  const field = directionFieldName(id)
+  const field = newRiskLevelFieldName(id)
   const commentField = userCommentFieldName(id)
 
   return {
@@ -34,13 +34,20 @@ const diseaseFields = ({ id, name, currentRiskLevel }, values, errors) => {
         legend: { text: name, classes: 'govuk-fieldset__legend--s' }
       },
       hint: { text: `Current risk level: ${riskLevelText(currentRiskLevel)}` },
-      items: directionItems(values.directions?.[id]),
+      items: riskLevelItems(values.newRiskLevels?.[id]),
       errorMessage: errorMessage(errors, field)
     },
     userComment: {
       id: commentField,
       name: commentField,
-      label: { text: `Comment for ${name}`, classes: 'govuk-label--s' },
+      label: {
+        text: 'Explain why the risk level has changed',
+        visuallyHiddenSuffix: ` for ${name}`,
+        classes: 'govuk-label--s'
+      },
+      hint: {
+        text: 'This short summary will be published with the risk level. It will be read by APHA directors and senior leaders.'
+      },
       maxlength: USER_COMMENT_MAX_LENGTH,
       value: values.userComments?.[id],
       errorMessage: errorMessage(errors, commentField)
@@ -63,7 +70,7 @@ export const updateRiskLevelPresenter = ({
 }) => {
   const hasErrors = Object.keys(errors).length > 0
   const fields = diseases.flatMap(({ id }) => [
-    directionFieldName(id),
+    newRiskLevelFieldName(id),
     userCommentFieldName(id)
   ])
 
@@ -72,7 +79,7 @@ export const updateRiskLevelPresenter = ({
     heading: PAGE_TITLE,
     backLink: { href: SELECT_DISEASES_HREF, text: 'Back' },
     intro:
-      'For each disease, select whether its risk level should increase, decrease or stay the same, and add a comment.',
+      'Select the new risk level, and add a comment to explain why it has changed.',
     diseases: diseases.map((disease) => diseaseFields(disease, values, errors)),
     errorList: fields
       .filter((field) => errors[field])

@@ -1,10 +1,10 @@
-import { riskDirectionText, riskLevelText } from '#/constants/risk-levels.js'
+import { riskLevelText } from '#/constants/risk-levels.js'
 import {
   CHANGE_PATH,
   SELECT_DISEASES_HREF
 } from '#/constants/update-risk-level-paths.js'
 import {
-  directionFieldName,
+  newRiskLevelFieldName,
   userCommentFieldName
 } from '#/schemas/risk-level-change-schema.js'
 
@@ -20,7 +20,6 @@ const diseaseCard = ({
   id,
   disease,
   currentRiskLevel,
-  direction,
   newRiskLevel,
   userComment
 }) => ({
@@ -31,15 +30,11 @@ const diseaseCard = ({
       value: { text: riskLevelText(currentRiskLevel) }
     },
     {
-      key: { text: 'Direction of change' },
-      value: { text: riskDirectionText(direction) }
-    },
-    {
       key: { text: 'New risk level' },
       value: { text: riskLevelText(newRiskLevel) },
       actions: changeAction(
-        directionFieldName(id),
-        `direction of change for ${disease}`
+        newRiskLevelFieldName(id),
+        `new risk level for ${disease}`
       )
     },
     {

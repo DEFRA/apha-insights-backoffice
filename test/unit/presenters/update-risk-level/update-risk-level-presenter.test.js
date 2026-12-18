@@ -1,6 +1,9 @@
 import { updateRiskLevelPresenter } from '#/presenters/update-risk-level/update-risk-level-presenter.js'
 import { currentRiskLevels } from '#test/helpers/risk-level-fixtures.js'
 
+const HINT =
+  'This short summary will be published with the risk level. It will be read by APHA directors and senior leaders.'
+
 const checkedValue = (radios) =>
   radios.items.find((item) => item.checked)?.value
 
@@ -12,7 +15,7 @@ describe('#updateRiskLevelPresenter', () => {
       pageTitle: 'Update risk level',
       heading: 'Update risk level',
       intro:
-        'For each disease, select whether its risk level should increase, decrease or stay the same, and add a comment.',
+        'Select the new risk level, and add a comment to explain why it has changed.',
       errorList: []
     })
     expect(result.diseases).toHaveLength(3)
@@ -44,9 +47,11 @@ describe('#updateRiskLevelPresenter', () => {
         id: 'userComment-asf',
         name: 'userComment-asf',
         label: {
-          text: 'Comment for African swine fever',
+          text: 'Explain why the risk level has changed',
+          visuallyHiddenSuffix: ' for African swine fever',
           classes: 'govuk-label--s'
         },
+        hint: { text: HINT },
         maxlength: 500,
         value: undefined,
         errorMessage: undefined
@@ -55,9 +60,11 @@ describe('#updateRiskLevelPresenter', () => {
         id: 'userComment-hpai',
         name: 'userComment-hpai',
         label: {
-          text: 'Comment for Highly pathogenic avian influenza',
+          text: 'Explain why the risk level has changed',
+          visuallyHiddenSuffix: ' for Highly pathogenic avian influenza',
           classes: 'govuk-label--s'
         },
+        hint: { text: HINT },
         maxlength: 500,
         value: undefined,
         errorMessage: undefined
@@ -66,9 +73,11 @@ describe('#updateRiskLevelPresenter', () => {
         id: 'userComment-bluetongue',
         name: 'userComment-bluetongue',
         label: {
-          text: 'Comment for Bluetongue',
+          text: 'Explain why the risk level has changed',
+          visuallyHiddenSuffix: ' for Bluetongue',
           classes: 'govuk-label--s'
         },
+        hint: { text: HINT },
         maxlength: 500,
         value: undefined,
         errorMessage: undefined
@@ -82,36 +91,39 @@ describe('#updateRiskLevelPresenter', () => {
     }).diseases
 
     expect(asf.name).toBe('African swine fever')
-    expect(asf.radios.idPrefix).toBe('direction-asf')
+    expect(asf.radios.idPrefix).toBe('newRiskLevel-asf')
     expect(asf.radios.fieldset.legend.text).toBe('African swine fever')
     expect(asf.radios.hint.text).toBe('Current risk level: Medium')
   })
 
-  test('Should offer increase, decrease and stay the same for each disease', () => {
+  test('Should offer every risk level, lowest first, for each disease', () => {
     const [asf] = updateRiskLevelPresenter({
       diseases: currentRiskLevels()
     }).diseases
 
     expect(asf.radios.items).toEqual([
-      { value: 'increase', text: 'Increase', checked: false },
-      { value: 'decrease', text: 'Decrease', checked: false },
-      { value: 'same', text: 'Stay the same', checked: false }
+      { value: 'negligible', text: 'Negligible', checked: false },
+      { value: 'very-low', text: 'Very low', checked: false },
+      { value: 'low', text: 'Low', checked: false },
+      { value: 'medium', text: 'Medium', checked: false },
+      { value: 'high', text: 'High', checked: false },
+      { value: 'very-high', text: 'Very high', checked: false }
     ])
   })
 
-  test('Should keep the submitted directions and comments', () => {
+  test('Should keep the submitted risk levels and comments', () => {
     const result = updateRiskLevelPresenter({
       diseases: currentRiskLevels(),
       values: {
-        directions: { asf: 'increase', hpai: 'same', bluetongue: 'decrease' },
+        newRiskLevels: { asf: 'high', hpai: 'high', bluetongue: 'very-low' },
         userComments: { asf: 'Kept', hpai: 'Also kept' }
       }
     })
 
     expect(result.diseases.map(({ radios }) => checkedValue(radios))).toEqual([
-      'increase',
-      'same',
-      'decrease'
+      'high',
+      'high',
+      'very-low'
     ])
     expect(result.diseases.map(({ userComment }) => userComment.value)).toEqual(
       ['Kept', 'Also kept', undefined]
@@ -123,17 +135,15 @@ describe('#updateRiskLevelPresenter', () => {
       diseases: currentRiskLevels(),
       errors: {
         'userComment-bluetongue': 'Enter a comment for Bluetongue',
-        'direction-bluetongue':
-          'Select whether the risk level for Bluetongue increases, decreases or stays the same',
+        'newRiskLevel-bluetongue': 'Select the new risk level for Bluetongue',
         'userComment-asf': 'Enter a comment for African swine fever',
-        'direction-asf':
-          'Select whether the risk level for African swine fever increases, decreases or stays the same'
+        'newRiskLevel-asf': 'Select the new risk level for African swine fever'
       }
     })
 
     expect(result.pageTitle).toBe('Error: Update risk level')
     expect(result.diseases[0].radios.errorMessage).toEqual({
-      text: 'Select whether the risk level for African swine fever increases, decreases or stays the same'
+      text: 'Select the new risk level for African swine fever'
     })
     expect(result.diseases[0].userComment.errorMessage).toEqual({
       text: 'Enter a comment for African swine fever'
@@ -142,16 +152,16 @@ describe('#updateRiskLevelPresenter', () => {
     expect(result.diseases[1].userComment.errorMessage).toBeUndefined()
     expect(result.errorList).toEqual([
       {
-        text: 'Select whether the risk level for African swine fever increases, decreases or stays the same',
-        href: '#direction-asf'
+        text: 'Select the new risk level for African swine fever',
+        href: '#newRiskLevel-asf'
       },
       {
         text: 'Enter a comment for African swine fever',
         href: '#userComment-asf'
       },
       {
-        text: 'Select whether the risk level for Bluetongue increases, decreases or stays the same',
-        href: '#direction-bluetongue'
+        text: 'Select the new risk level for Bluetongue',
+        href: '#newRiskLevel-bluetongue'
       },
       {
         text: 'Enter a comment for Bluetongue',
